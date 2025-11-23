@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Xếp Thời Khóa Biểu</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header h1 { color: #333; }
+        .btn { padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; }
+        
+        /* Giao diện lưới các lớp học */
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        
+        .class-card { 
+            background: white; padding: 15px; border-radius: 8px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-left: 5px solid #ccc;
+        }
+        .class-card.scheduled { border-left-color: #28a745; } /* Đã xếp xong thì màu xanh */
+        .class-card.unscheduled { border-left-color: #dc3545; } /* Chưa xếp thì màu đỏ */
+
+        .card-title { font-weight: bold; font-size: 1.1em; margin-bottom: 5px; }
+        .card-info { font-size: 0.9em; color: #666; margin-bottom: 10px; }
+        
+        /* Form chỉnh sửa nhanh */
+        .edit-form { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; border-top: 1px solid #eee; padding-top: 10px; }
+        select, input { width: 100%; padding: 5px; border: 1px solid #ddd; border-radius: 4px; }
+        .full-width { grid-column: span 2; }
+        .save-btn { background: #28a745; color: white; border: none; cursor: pointer; padding: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Xếp Lịch - {{ year.code }}</h1>
+        <a href="/admin/scheduling/teachingassignment/add/" class="btn" target="_blank">+ Thêm Lớp Mới</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div style="padding: 10px; background: #d4edda; color: #155724; margin-bottom: 15px; border-radius: 4px;">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="grid-container">
+        {% for item in assignments %}
+        <div class="class-card {% if item.room %}scheduled{% else %}unscheduled{% endif %}">
+            <div class="card-title">{{ item.subject.name }}</div>
+            <div class="card-info">
+                Mã lớp: <b>{{ item.section_code }}</b><br>
+                GV: {{ item.instructor.name|default:"---" }}
+            </div>
+
+            <form action="{% url 'update_schedule' item.id %}" method="POST" class="edit-form">
+                {% csrf_token %}
+                
+                <select name="day">
+                    <option value="">--Thứ--</option>
+                    {% for i in "2345678"|make_list %}
+                        <option value="{{ i }}" {% if item.day_of_week == i|add:0 %}selected{% endif %}>Thứ {{ i }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="room">
+                    <option value="">--Phòng--</option>
+                    {% for r in rooms %}
+                        <option value="{{ r.id }}" {% if item.room_id == r.id %}selected{% endif %}>{{ r.code }}</option>
+                    {% endfor %}
+                </select>
+
+                <input type="number" name="start" placeholder="Từ tiết" value="{{ item.start_period }}" min="1" max="15">
+                
+                <input type="number" name="end" placeholder="Đến tiết" value="{{ item.end_period }}" min="1" max="15">
+
+                <button type="submit" class="save-btn full-width">Lưu thay đổi</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+
+</body>
+</html>
